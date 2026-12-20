@@ -23,7 +23,10 @@ export function AppMain({ children, busy = false }: { children: ReactNode; busy?
   );
 }
 
-export function AppFooter() {
+/** Предупреждение о вымышленных данных — только когда на странице и правда демо, а не настоящая заявка. */
+export function AppFooter({ demo }: { demo: boolean }) {
+  if (!demo) return null;
+
   return (
     <footer className="border-t border-line">
       <p className="mx-auto max-w-[76rem] px-4 py-5 text-sm leading-relaxed text-muted sm:px-6">

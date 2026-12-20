@@ -46,6 +46,49 @@ describe("describeOrder", () => {
     expect(describeOrder(DEMO_ORDERS.completed).next).toBeNull();
   });
 
+  it("подбор со счётом на все позиции: не обещаем отдельный счёт на то, чего нет", () => {
+    const base = DEMO_ORDERS.offer_ready;
+    const story = describeOrder({
+      ...base,
+      stage: "matching",
+      isTotalFinal: false,
+      buyerAction: { type: "pay_invoice", required: false },
+    });
+    expect(story.now).toContain("проверяем предложение");
+    expect(story.next).not.toContain("Подберём");
+    expect(story.yourMove.kind).toBe("optional");
+    expect(story.yourMove.text).not.toContain("отдельным счётом");
+  });
+
+  it("счёт по готовым позициям оплачен заранее: говорим об оплате, а остаток выставим отдельно", () => {
+    const base = DEMO_ORDERS.matching_partial;
+    const story = describeOrder({
+      ...base,
+      paymentStatus: "paid",
+      buyerAction: null,
+      invoice: base.invoice && { ...base.invoice, isPaid: true },
+    });
+    expect(plain(story.now)).toContain("Счёт на 9 позиций оплачен");
+    expect(story.next).toContain("позицию 10, выставим отдельный счёт");
+    expect(story.yourMove).toEqual({ kind: "none", text: "Ничего не нужно: оплата получена." });
+  });
+
+  it("предложение готово, но счёт уже оплачен: оплатить не просим", () => {
+    const base = DEMO_ORDERS.offer_ready;
+    const story = describeOrder({
+      ...base,
+      paymentStatus: "paid",
+      buyerAction: null,
+      invoice: base.invoice && { ...base.invoice, isPaid: true },
+    });
+    expect(story.headline).toBe("Оплата получена, скоро начнём сборку");
+    expect(story.yourMove.kind).toBe("none");
+  });
+
+  it("предложение готово, а API не ждёт действия: кнопку оплаты не показываем", () => {
+    expect(describeOrder({ ...DEMO_ORDERS.offer_ready, buyerAction: null }).yourMove.kind).toBe("none");
+  });
+
   it("если оценённые позиции уже оплачены, оплатить заранее больше не предлагаем", () => {
     const base = DEMO_ORDERS.matching_partial;
     const paidEarly: Order = {
@@ -74,6 +117,10 @@ describe("describeTotal", () => {
   it("молчит, когда итог окончательный или ещё не посчитан", () => {
     expect(describeTotal(DEMO_ORDERS.offer_ready)).toBeNull();
     expect(describeTotal(DEMO_ORDERS.received)).toBeNull();
+  });
+
+  it("не пишет про «0 позиций без цены», когда всё подобрано, а итог не подтверждён", () => {
+    expect(describeTotal({ ...DEMO_ORDERS.offer_ready, isTotalFinal: false })).toBeNull();
   });
 });
 

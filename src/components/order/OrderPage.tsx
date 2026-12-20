@@ -12,7 +12,7 @@ export function OrderPage({ order, notice, busy }: { order: Order; notice?: Reac
         {notice}
         <OrderView order={order} />
       </AppMain>
-      <AppFooter />
+      <AppFooter demo={order.payer.isFictional || order.invoice?.isTraining === true} />
     </>
   );
 }

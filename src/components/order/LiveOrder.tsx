@@ -103,7 +103,7 @@ export function LiveOrder({ scenario }: { scenario: ScenarioId | null }) {
           </p>
         )}
       </AppMain>
-      <AppFooter />
+      <AppFooter demo={false} />
     </>
   );
 }

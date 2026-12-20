@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppFooter, AppHeader, AppMain } from "@/components/layout/AppChrome";
+import { API_URL } from "@/lib/config";
 
 export default function NotFound() {
   return (
@@ -19,7 +20,7 @@ export default function NotFound() {
           </Link>
         </section>
       </AppMain>
-      <AppFooter />
+      <AppFooter demo={API_URL === null} />
     </>
   );
 }
