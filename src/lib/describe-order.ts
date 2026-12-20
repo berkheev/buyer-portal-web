@@ -1,0 +1,145 @@
+import type { Order, OrderItem } from "./order-schema";
+import { describeShipping } from "./eta";
+import { countPositions, countPositionsGenitive, formatRub, NBSP, plural } from "./format";
+
+/** Что от покупателя нужно прямо сейчас. */
+export type YourMove =
+  | { kind: "none"; text: string }
+  | { kind: "optional" | "required"; title: string; text: string };
+
+/** Статус заявки человеческими словами: что происходит, что дальше, нужно ли что-то от покупателя. */
+export interface OrderStory {
+  headline: string;
+  now: string;
+  next: string | null;
+  yourMove: YourMove;
+}
+
+export function pendingItems(order: Order): OrderItem[] {
+  return order.items.filter((item) => item.status === "pending");
+}
+
+/** «По 9 позициям», «по 1 позиции». */
+function byPositions(n: number): string {
+  return `${n}${NBSP}${plural(n, "позиции", "позициям", "позициям")}`;
+}
+
+function quoted(item: OrderItem): string {
+  return `${item.position} «${item.clientName}»`;
+}
+
+function shippingSentence(order: Order): string {
+  const shipping = describeShipping(order.items);
+  return shipping === null
+    ? "Сроки отгрузки по каждой позиции — в списке."
+    : `Сроки считаем от дня оплаты: ${shipping}.`;
+}
+
+function describeMatching(order: Order): OrderStory {
+  const { totalCount: n, processedCount: k, invoice } = order;
+  const pending = pendingItems(order);
+  const email = order.payer.email;
+
+  const stillMatching =
+    pending.length === 0
+      ? "Все позиции подобраны, собираем предложение."
+      : pending.length === 1
+        ? `Позицию ${quoted(pending[0])} ещё подбираем.`
+        : `Ещё ${countPositions(pending.length)} в работе.`;
+
+  // Счёта нет или он уже оплачен — от покупателя ничего не ждём.
+  if (invoice === null || invoice.isPaid || order.buyerAction === null) {
+    return {
+      headline: `Подбираем товары: готово ${k} из${NBSP}${n}`,
+      now: `Цены и сроки по подобранным позициям уже видны в списке. ${stillMatching}`,
+      next: `Когда подберём всё, выставим счёт и пришлём письмо на ${email}.`,
+      yourMove: { kind: "none", text: "Ничего не нужно: мы напишем, когда предложение будет готово." },
+    };
+  }
+
+  // По оценённым позициям счёт уже есть: оплатить можно сразу, не дожидаясь остальных.
+  const rest = pending.length === 1 ? `позицию ${pending[0].position}` : "оставшиеся позиции";
+  return {
+    headline: `Подобрали ${k} из${NBSP}${countPositionsGenitive(n)}`,
+    now: `По ${byPositions(k)} уже есть цены и сроки, на них выставлен счёт. ${stillMatching}`,
+    next: `Подберём ${pending.length === 1 ? "последнюю позицию" : "остальное"}, обновим итог и счёт и напишем на ${email}.`,
+    yourMove: {
+      kind: order.buyerAction.required ? "required" : "optional",
+      title: "Можно оплатить заранее",
+      text: `Если подобранные товары подходят, оплатите счёт на ${formatRub(invoice.amountKopecks)} — отгрузку начнём сразу после оплаты, а ${rest} выставим отдельным счётом. Или дождитесь полного предложения.`,
+    },
+  };
+}
+
+export function describeOrder(order: Order): OrderStory {
+  const n = order.totalCount;
+  const invoice = order.invoice;
+
+  switch (order.stage) {
+    case "received":
+      return {
+        headline: "Заявка принята, скоро начнём подбор",
+        now: `Получили список из${NBSP}${countPositionsGenitive(n)}. Менеджер сопоставит каждую позицию с товарами поставщиков и посчитает цены и сроки.`,
+        next: `Когда предложение будет готово, пришлём письмо на ${order.payer.email}.`,
+        yourMove: { kind: "none", text: "Ничего не нужно: мы напишем, когда будет что проверить." },
+      };
+
+    case "matching":
+      return describeMatching(order);
+
+    case "offer_ready":
+      return {
+        headline: "Предложение готово, ждём оплату",
+        now: `Подобрали все ${countPositions(n)}, итог окончательный: ${formatRub(order.totalKopecks)}.${invoice ? " Счёт выставлен." : ""}`,
+        next: `После оплаты соберём и отгрузим заказ. ${shippingSentence(order)}`,
+        yourMove: invoice
+          ? {
+              kind: "required",
+              title: `Оплатите счёт ${invoice.number}`,
+              text: `Проверьте подобранные товары и оплатите ${formatRub(invoice.amountKopecks)}. Если какая-то позиция не подходит, напишите менеджеру до оплаты — подберём замену.`,
+            }
+          : { kind: "none", text: "Ничего не нужно: счёт пришлём на почту." },
+      };
+
+    case "preparing":
+      return {
+        headline: "Оплата получена, готовим отгрузку",
+        now: "Комплектуем заказ на складе.",
+        next: `${shippingSentence(order)} Сообщим, когда передадим заказ в доставку.`,
+        yourMove: { kind: "none", text: "Ничего не нужно: напишем, когда заказ уедет к вам." },
+      };
+
+    case "shipped":
+      return {
+        headline: "Заказ передан в доставку",
+        now: `Все ${countPositions(n)} отгружены.`,
+        next: "При получении сверьте количество с накладной. Если чего-то не хватает, напишите менеджеру.",
+        yourMove: { kind: "none", text: "Ничего не нужно, пока заказ в пути." },
+      };
+
+    case "completed":
+      return {
+        headline: "Заявка выполнена",
+        now: "Заказ получен и оплачен, заявка закрыта.",
+        next: null,
+        yourMove: { kind: "none", text: "Ничего не нужно." },
+      };
+  }
+}
+
+/** Почему итог ещё может измениться. null — итог окончательный. */
+export function describeTotal(order: Order): string | null {
+  if (order.isTotalFinal) return null;
+
+  // Ни одной цены ещё нет — об этом говорит сам блок итога, пояснять нечего.
+  if (order.processedCount === 0) return null;
+
+  const pending = pendingItems(order);
+  const one = pending.length === 1;
+  const subject = one
+    ? `Позиция ${quoted(pending[0])}`
+    : `Ещё ${countPositions(pending.length)}`;
+  const invoiceNote = order.invoice ? " — пришлём обновлённый счёт" : "";
+
+  return `${subject} без цены и в итог не ${one ? "входит" : "входят"}. Когда подберём ${one ? "её" : "их"}, итог вырастет${invoiceNote}.`;
+}

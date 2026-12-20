@@ -1,0 +1,58 @@
+# Публикация на GitHub Pages. Выключена, пока в настройках репозитория не задана
+# переменная DEPLOY_PAGES=true (Settings → Secrets and variables → Actions → Variables)
+# и не выбран источник Pages «GitHub Actions» (Settings → Pages).
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: vars.DEPLOY_PAGES == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      # Сайт живёт в подпапке (username.github.io/<репозиторий>), отсюда base path.
+      # NEXT_PUBLIC_API_URL не задан — статичное демо; задан — живые данные из API.
+      - name: Сборка
+        run: npm run build && touch out/.nojekyll
+        env:
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

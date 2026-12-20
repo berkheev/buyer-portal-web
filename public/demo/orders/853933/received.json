@@ -1,0 +1,145 @@
+{
+    "data": {
+        "number": "853933",
+        "stage": "received",
+        "paymentStatus": "not_invoiced",
+        "processedCount": 0,
+        "totalCount": 10,
+        "currency": "RUB",
+        "totalKopecks": 0,
+        "isTotalFinal": false,
+        "buyerAction": null,
+        "payer": {
+            "name": "ООО Учебный покупатель",
+            "inn": "0000000000",
+            "kpp": "000000000",
+            "address": "Учебный адрес, дом 0",
+            "email": "buyer@example.com",
+            "isFictional": true,
+            "note": "Вымышленные учебные реквизиты. Не для реальных платежей."
+        },
+        "invoice": null,
+        "items": [
+            {
+                "position": 1,
+                "status": "pending",
+                "clientName": "Труба НПВХ для наружной канализации SN4 Ду110, 3 м",
+                "quantity": 8,
+                "unit": "шт.",
+                "supplierName": null,
+                "supplierSku": null,
+                "unitPriceKopecks": null,
+                "lineTotalKopecks": null,
+                "shippingEta": null
+            },
+            {
+                "position": 2,
+                "status": "pending",
+                "clientName": "Труба НПВХ SN4 Ду110, 2 м",
+                "quantity": 32,
+                "unit": "шт.",
+                "supplierName": null,
+                "supplierSku": null,
+                "unitPriceKopecks": null,
+                "lineTotalKopecks": null,
+                "shippingEta": null
+            },
+            {
+                "position": 3,
+                "status": "pending",
+                "clientName": "Отвод DN110 45°",
+                "quantity": 12,
+                "unit": "шт.",
+                "supplierName": null,
+                "supplierSku": null,
+                "unitPriceKopecks": null,
+                "lineTotalKopecks": null,
+                "shippingEta": null
+            },
+            {
+                "position": 4,
+                "status": "pending",
+                "clientName": "Отвод DN110 87°",
+                "quantity": 10,
+                "unit": "шт.",
+                "supplierName": null,
+                "supplierSku": null,
+                "unitPriceKopecks": null,
+                "lineTotalKopecks": null,
+                "shippingEta": null
+            },
+            {
+                "position": 5,
+                "status": "pending",
+                "clientName": "Тройник DN110 45°",
+                "quantity": 6,
+                "unit": "шт.",
+                "supplierName": null,
+                "supplierSku": null,
+                "unitPriceKopecks": null,
+                "lineTotalKopecks": null,
+                "shippingEta": null
+            },
+            {
+                "position": 6,
+                "status": "pending",
+                "clientName": "Муфта DN110",
+                "quantity": 14,
+                "unit": "шт.",
+                "supplierName": null,
+                "supplierSku": null,
+                "unitPriceKopecks": null,
+                "lineTotalKopecks": null,
+                "shippingEta": null
+            },
+            {
+                "position": 7,
+                "status": "pending",
+                "clientName": "Заглушка DN110",
+                "quantity": 8,
+                "unit": "шт.",
+                "supplierName": null,
+                "supplierSku": null,
+                "unitPriceKopecks": null,
+                "lineTotalKopecks": null,
+                "shippingEta": null
+            },
+            {
+                "position": 8,
+                "status": "pending",
+                "clientName": "Труба DN160, 3 м",
+                "quantity": 10,
+                "unit": "шт.",
+                "supplierName": null,
+                "supplierSku": null,
+                "unitPriceKopecks": null,
+                "lineTotalKopecks": null,
+                "shippingEta": null
+            },
+            {
+                "position": 9,
+                "status": "pending",
+                "clientName": "Клапан обратный DN110",
+                "quantity": 2,
+                "unit": "шт.",
+                "supplierName": null,
+                "supplierSku": null,
+                "unitPriceKopecks": null,
+                "lineTotalKopecks": null,
+                "shippingEta": null
+            },
+            {
+                "position": 10,
+                "status": "pending",
+                "clientName": "Тройник DN160/110 45°",
+                "quantity": 4,
+                "unit": "шт.",
+                "supplierName": null,
+                "supplierSku": null,
+                "unitPriceKopecks": null,
+                "lineTotalKopecks": null,
+                "shippingEta": null
+            }
+        ]
+    }
+}

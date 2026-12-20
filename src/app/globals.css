@@ -1,0 +1,338 @@
+@import "tailwindcss";
+
+/*
+ * Токены. Палитра от предмета: чертёжная бумага и тушь, а акцент — рыже-коричневый
+ * цвет наружных канализационных труб ПВХ, которые покупатель и заказывает.
+ * Рыжий значит «движение по трубе» и «ваш ход», зелёный — «сделано и оплачено».
+ */
+@theme {
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
+
+  --color-ink: #172033;
+  --color-muted: #586174;
+  --color-paper: #eef1f5;
+  --color-sheet: #ffffff;
+  --color-line: #d6dce4;
+  --color-line-strong: #a9b3c1;
+  --color-track: #e2e7ee;
+
+  --color-pipe: #b4561f;
+  --color-pipe-deep: #8f4116;
+  --color-pipe-soft: #f8e9de;
+
+  --color-ok: #286d43;
+  --color-ok-soft: #e2f1e7;
+  --color-work: #2c5c96;
+  --color-work-soft: #e4ecf6;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    line-height: 1.5;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-work);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Длинные товарные названия переносятся по словам, но не вылезают за край на узком экране. */
+  .product-name {
+    overflow-wrap: anywhere;
+    hyphens: manual;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ——— Шкала этапов: труба с муфтами. Заполненный участок — пройденный путь. ——— */
+
+  .pipeline {
+    --joint: 1.75rem;
+    --pipe: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+  }
+
+  .pipeline-step {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--joint) minmax(0, 1fr);
+    column-gap: 0.875rem;
+    padding-bottom: 1.125rem;
+  }
+
+  .pipeline-step:last-child {
+    padding-bottom: 0;
+  }
+
+  /* На вертикальной шкале участку с задвижкой нужно место, чтобы она не налезала на муфты. */
+  .pipeline-step[data-gate] {
+    padding-bottom: 2.5rem;
+  }
+
+  .pipeline-joint {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: var(--joint);
+    height: var(--joint);
+    border-radius: 999px;
+    border: 2px dashed var(--color-line-strong);
+    background: var(--color-sheet);
+    color: var(--color-sheet);
+  }
+
+  .pipeline-step[data-state="done"] .pipeline-joint {
+    border: 2px solid var(--color-ink);
+    background: var(--color-ink);
+  }
+
+  .pipeline-step[data-state="current"] .pipeline-joint {
+    border: 3px solid var(--color-pipe);
+    box-shadow: 0 0 0 4px var(--color-pipe-soft);
+  }
+
+  .pipeline-step[data-state="current"] .pipeline-joint::after {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--color-pipe);
+  }
+
+  /* Участок трубы от этой муфты до следующей. */
+  .pipeline-segment {
+    position: absolute;
+    z-index: 1;
+    left: calc(var(--joint) / 2 - var(--pipe) / 2);
+    top: calc(var(--joint) / 2);
+    width: var(--pipe);
+    height: 100%;
+    background: var(--color-track);
+  }
+
+  .pipeline-segment::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, var(--color-pipe-deep), var(--color-pipe) 45%, var(--color-pipe-deep));
+    transform-origin: top;
+    transform: scaleY(var(--fill, 0));
+    transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  /* Задвижка на трубе: отгрузка начинается только после оплаты. */
+  .pipeline-valve {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    background: var(--color-sheet);
+    border: 2px solid var(--color-line-strong);
+    color: var(--color-muted);
+  }
+
+  .pipeline-valve[data-open="true"] {
+    border-color: var(--color-ok);
+    color: var(--color-ok);
+  }
+
+  .pipeline-valve-label {
+    display: none;
+  }
+
+  @media (min-width: 48rem) {
+    .pipeline {
+      --joint: 2.25rem;
+      --pipe: 0.75rem;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .pipeline-step,
+    .pipeline-step[data-gate] {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      row-gap: 0.5rem;
+      padding-bottom: 0;
+      text-align: center;
+    }
+
+    .pipeline-segment {
+      left: 50%;
+      top: calc(var(--joint) / 2 - var(--pipe) / 2);
+      width: 100%;
+      height: var(--pipe);
+    }
+
+    .pipeline-segment {
+      border-radius: 2px;
+    }
+
+    /* Свет сверху, тень снизу — участок читается как труба, а не как полоска прогресса. */
+    .pipeline-segment::after {
+      background: linear-gradient(to bottom, #cf7a45, var(--color-pipe) 40%, var(--color-pipe-deep));
+      transform-origin: left;
+      transform: scaleX(var(--fill, 0));
+    }
+
+    .pipeline-valve-label {
+      display: block;
+      position: absolute;
+      bottom: calc(100% + 0.25rem);
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-size: 0.75rem;
+      line-height: 1;
+      color: var(--color-muted);
+    }
+  }
+
+  /* ——— Пара «ваш запрос → наше предложение» ——— */
+
+  .match {
+    --match-gap: 0.5rem;
+    --dot: 0.75rem;
+    --dot-top: 0.5rem;
+    display: grid;
+    gap: var(--match-gap);
+  }
+
+  .match-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--dot) minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+
+  /* Соединительная трубка: от точки запроса ровно до точки предложения, какой бы длины ни было название. */
+  .match-row[data-kind="request"]::after {
+    content: "";
+    position: absolute;
+    left: calc(var(--dot) / 2 - 1px);
+    top: calc(var(--dot-top) + var(--dot));
+    bottom: calc(-1 * (var(--match-gap) + var(--dot-top)));
+    border-left: 2px solid var(--color-line-strong);
+  }
+
+  .match[data-status="pending"] .match-row[data-kind="request"]::after {
+    border-left-style: dashed;
+  }
+
+  .match-dot {
+    position: relative;
+    z-index: 1;
+    margin-top: var(--dot-top);
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 999px;
+    border: 2px solid var(--color-line-strong);
+    background: var(--color-sheet);
+  }
+
+  .match-row[data-kind="offer"] .match-dot {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+  }
+
+  .match-row[data-kind="pending"] .match-dot {
+    border-style: dashed;
+  }
+
+  /* Позиция в подборе: пунктирный контур, как ещё не построенная деталь на чертеже. */
+  .pending-box {
+    border: 1.5px dashed var(--color-line-strong);
+    border-radius: 6px;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent 0 7px,
+      color-mix(in srgb, var(--color-track) 55%, transparent) 7px 8px
+    );
+  }
+
+  /* ——— Строки позиций: карточки на телефоне, таблица на широком экране ——— */
+
+  .items-columns,
+  .item {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  /* На широком экране список фактов растворяется в сетке строки (lg:contents в разметке). */
+  .item-facts {
+    grid-column: 2;
+  }
+
+  @media (min-width: 64rem) {
+    .items-columns,
+    .item {
+      grid-template-columns: 2rem minmax(0, 1fr) 5.5rem 7.5rem 8.5rem 10rem;
+    }
+  }
+
+  /* Индикатор прогресса подбора — та же труба, только тонкая. */
+  .progress-pipe {
+    height: 0.375rem;
+    border-radius: 999px;
+    background: var(--color-track);
+    overflow: hidden;
+  }
+
+  .progress-pipe > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-pipe);
+    transform-origin: left;
+    transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .progress-pipe[data-complete="true"] > span {
+    background: var(--color-ok);
+  }
+
+  /* ——— Полоса демо-режима ——— */
+
+  .demo-chips {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+    scroll-padding-inline: 1rem;
+  }
+
+  .demo-chips a:focus-visible {
+    outline-color: var(--color-sheet);
+  }
+}
