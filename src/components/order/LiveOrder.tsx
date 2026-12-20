@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { AppFooter, AppHeader, AppMain } from "@/components/layout/AppChrome";
+import { AppFooter, AppMain } from "@/components/layout/AppChrome";
 import { AlertIcon } from "@/components/ui/icons";
 import type { OrderLoadError } from "@/lib/api";
 import type { ScenarioId } from "@/lib/scenarios";
@@ -37,7 +37,7 @@ function RetryButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex min-h-11 items-center rounded-md border border-line-strong bg-sheet px-4 font-medium hover:border-ink"
+      className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-sheet px-4 font-bold hover:border-ink"
     >
       Попробовать ещё раз
     </button>
@@ -58,7 +58,7 @@ export function LiveOrder({ scenario }: { scenario: ScenarioId | null }) {
     const notice = failed && (
       <div
         role="alert"
-        className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border-l-4 border-danger bg-danger-soft px-4 py-3"
+        className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger/30 bg-danger-soft px-5 py-4"
       >
         <p>
           <span className="font-semibold">Не удалось обновить заявку.</span> {failed.text} Ниже — последние
@@ -73,11 +73,10 @@ export function LiveOrder({ scenario }: { scenario: ScenarioId | null }) {
 
   return (
     <>
-      <AppHeader />
       <AppMain busy={state.status === "loading"}>
         {state.status === "error" ? (
-          <section role="alert" className="max-w-xl rounded-lg border border-line bg-sheet px-6 py-7">
-            <h1 className="flex items-center gap-2 text-2xl font-semibold">
+          <section role="alert" className="card max-w-xl px-6 py-7">
+            <h1 className="flex items-center gap-2 text-2xl font-extrabold">
               <AlertIcon width={22} height={22} className="text-danger" />
               {ERROR_TEXT[state.error.kind].title}
             </h1>
@@ -90,10 +89,11 @@ export function LiveOrder({ scenario }: { scenario: ScenarioId | null }) {
           </section>
         ) : (
           <div className="grid gap-5" aria-hidden>
-            <div className="h-12 w-72 max-w-full animate-pulse rounded-md bg-track" />
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-              <div className="h-80 animate-pulse rounded-lg bg-track" />
-              <div className="h-80 animate-pulse rounded-lg bg-track" />
+            <div className="h-9 w-72 max-w-full animate-pulse rounded-xl bg-track" />
+            <div className="h-44 animate-pulse rounded-[1.25rem] bg-sheet" />
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+              <div className="h-96 animate-pulse rounded-[1.25rem] bg-sheet" />
+              <div className="h-64 animate-pulse rounded-[1.25rem] bg-sheet" />
             </div>
           </div>
         )}

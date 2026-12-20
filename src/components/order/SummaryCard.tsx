@@ -1,94 +1,104 @@
-import { describeTotal } from "@/lib/describe-order";
+import { describeTotal, pendingItems } from "@/lib/describe-order";
 import { countPositions, formatRub, NBSP } from "@/lib/format";
 import type { Order } from "@/lib/order-schema";
 import { PAYMENT_LABEL } from "@/lib/stages";
 import { InvoiceLink } from "./InvoiceLink";
 
 const PAYMENT_TONE = {
-  not_invoiced: "bg-track text-muted",
-  unpaid: "bg-pipe-soft text-pipe-deep",
-  paid: "bg-ok-soft text-ok",
+  not_invoiced: "bg-[#f1f5f9] text-body",
+  unpaid: "bg-wait-soft text-wait",
+  paid: "bg-ok-soft text-ok-deep",
 } as const;
 
-export function PaymentBadge({ status }: { status: Order["paymentStatus"] }) {
+function PaymentBadge({ status }: { status: Order["paymentStatus"] }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-medium ${PAYMENT_TONE[status]}`}
+      className={`inline-flex min-h-6 items-center rounded-full px-2.5 text-[0.8125rem] font-bold whitespace-nowrap ${PAYMENT_TONE[status]}`}
     >
-      <span aria-hidden className="text-[0.8em]">
-        ₽
-      </span>
       {PAYMENT_LABEL[status]}
     </span>
   );
 }
 
-/** Итог и счёт — то, что покупатель ищет вторым после статуса. */
+/**
+ * «Ваш заказ», как итог корзины: из чего складывается сумма, сколько выходит и где счёт.
+ * Кнопка оплаты живёт в блоке статуса, здесь счёт — тихой ссылкой, чтобы главная кнопка была одна.
+ */
 export function SummaryCard({ order }: { order: Order }) {
   const note = describeTotal(order);
-  const { invoice } = order;
+  const pending = pendingItems(order);
   const priced = order.processedCount;
+  const { invoice } = order;
 
   return (
-    <section aria-label="Итог и оплата" className="overflow-hidden rounded-lg border border-line bg-sheet">
-      <div className="border-t-4 border-ink px-5 pb-5 pt-4 sm:px-6">
-        {priced === 0 ? (
-          <>
-            <h2 className="text-sm font-medium text-muted">Итого по заявке</h2>
-            <p className="mt-1 text-xl font-semibold">Посчитаем после подбора</p>
-            <p className="mt-1 text-sm text-muted">Цены появятся по мере подбора позиций</p>
-          </>
-        ) : (
-          <>
-            <h2 className="text-sm font-medium text-muted">
-              {order.isTotalFinal ? "Итого по заявке" : "Итого по оценённым позициям"}
-            </h2>
-            <p className="mt-0.5 text-[2rem] font-semibold leading-tight tracking-[-0.02em] tabular">
+    <section aria-labelledby="summary-title" className="card p-5 sm:p-6">
+      <h2 id="summary-title" className="text-[1.0625rem] font-extrabold">
+        Ваш заказ
+      </h2>
+
+      {priced === 0 ? (
+        <div className="mt-3">
+          <p className="text-sm font-bold">Итого по заявке</p>
+          <p className="mt-0.5 text-xl font-extrabold">Посчитаем после подбора</p>
+          <p className="mt-1 text-[0.8125rem] leading-relaxed text-muted">Цены появятся по мере подбора позиций</p>
+        </div>
+      ) : (
+        <>
+          <dl className="mt-3.5 grid gap-2 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="text-body">Товары, {countPositions(priced)}</dt>
+              <dd className="font-semibold whitespace-nowrap tabular">{formatRub(order.totalKopecks)}</dd>
+            </div>
+            {pending.length > 0 && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-body">
+                  {pending.length === 1 ? `Позиция ${pending[0].position}` : `Ещё ${countPositions(pending.length)}`}
+                </dt>
+                <dd className="font-semibold whitespace-nowrap text-wait">после подбора</dd>
+              </div>
+            )}
+          </dl>
+
+          <div className="mt-3.5 border-t border-line pt-3.5">
+            <p className="text-sm font-bold">{order.isTotalFinal ? "Итого по заявке" : "Итого по оценённым позициям"}</p>
+            <p className="mt-0.5 text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] tabular">
               {formatRub(order.totalKopecks)}
             </p>
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-1 text-[0.8125rem] leading-relaxed text-muted">
               {order.isTotalFinal
                 ? `Все ${countPositions(order.totalCount)}, итог окончательный`
-                : `Оценено ${priced} из${NBSP}${order.totalCount}, итог предварительный`}
+                : `Оценено ${priced} из${NBSP}${order.totalCount}, итог предварительный. ${note ?? ""}`.trim()}
             </p>
-          </>
-        )}
+          </div>
+        </>
+      )}
 
-        {note && (
-          <p className="mt-3 rounded-md bg-paper px-3 py-2.5 text-sm leading-relaxed">{note}</p>
-        )}
-      </div>
-
-      <div className="border-t border-line px-5 py-5 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-medium text-muted">Оплата</h2>
-          <PaymentBadge status={order.paymentStatus} />
-        </div>
-
+      <div className="mt-4 rounded-xl bg-surface p-3.5">
         {invoice ? (
           <>
-            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[0.9375rem]">
-              <dt className="text-muted">Счёт</dt>
-              <dd className="text-right font-medium">{invoice.number}</dd>
-              <dt className="text-muted">Сумма</dt>
-              <dd className="text-right tabular">{formatRub(invoice.amountKopecks)}</dd>
-              <dt className="text-muted">В счёте</dt>
-              <dd className="text-right">{countPositions(invoice.positionsCount)}</dd>
-            </dl>
-            {/* Рыжая кнопка — только пока счёт ждёт оплаты и в блоке статуса нет своей главной кнопки. */}
-            <InvoiceLink
-              invoice={invoice}
-              variant={!invoice.isPaid && !order.buyerAction?.required ? "primary" : "secondary"}
-              className="mt-4 w-full"
-            />
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+              <h3 className="text-sm font-bold">Счёт {invoice.number}</h3>
+              <PaymentBadge status={order.paymentStatus} />
+            </div>
+            <p className="mt-1 text-[0.8125rem] leading-relaxed text-body">
+              На <span className="whitespace-nowrap tabular">{formatRub(invoice.amountKopecks)}</span>, в счёте{" "}
+              {countPositions(invoice.positionsCount)}
+            </p>
+            <InvoiceLink invoice={invoice} variant="link" />
             {invoice.isTraining && invoice.note && (
-              <p className="mt-2 text-xs leading-relaxed text-muted">{invoice.note}</p>
+              <p className="text-xs leading-relaxed text-muted">{invoice.note}</p>
             )}
           </>
         ) : (
-          <p className="mt-2 text-[0.9375rem] leading-relaxed">
-            Счёт выставим, когда подберём товары. Он появится здесь и придёт на почту.
-          </p>
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+              <h3 className="text-sm font-bold">Счёт</h3>
+              <PaymentBadge status={order.paymentStatus} />
+            </div>
+            <p className="mt-1 text-[0.8125rem] leading-relaxed text-body">
+              Выставим, когда подберём товары. Он появится здесь и придёт на почту.
+            </p>
+          </>
         )}
       </div>
     </section>

@@ -1,35 +1,30 @@
 import type { Payer } from "@/lib/order-schema";
 
-/**
- * Реквизиты плательщика: на кого выставлен счёт, чтобы сверить его перед оплатой.
- * На широком экране — в шапке заявки, как в шапке счёта; на телефоне — карточкой в конце страницы.
- */
+/** Реквизиты плательщика: на кого выставлен счёт, чтобы сверить их перед оплатой. */
 export function PayerCard({ payer }: { payer: Payer }) {
   return (
-    <section
-      aria-labelledby="payer-title"
-      className="rounded-lg border border-line bg-sheet px-5 py-5 sm:px-6 lg:border-0 lg:bg-transparent lg:p-0"
-    >
-      <h2 id="payer-title" className="text-sm font-medium text-muted">
+    <section aria-labelledby="payer-title" className="card p-5 sm:p-6">
+      <h2 id="payer-title" className="text-[1.0625rem] font-extrabold">
         Плательщик
       </h2>
-      <p className="product-name mt-0.5 text-lg font-semibold leading-snug">{payer.name}</p>
+      <p className="product-name mt-2 text-[0.9375rem] font-bold leading-snug">{payer.name}</p>
 
-      <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[0.9375rem] leading-snug">
-        <dt className="text-muted">ИНН</dt>
-        <dd className="tabular">
-          {payer.inn}
-          {payer.kpp && (
-            <>
-              <span className="text-muted">, КПП </span>
-              {payer.kpp}
-            </>
-          )}
-        </dd>
-        <dt className="text-muted">Адрес</dt>
-        <dd className="product-name">{payer.address}</dd>
-        <dt className="text-muted">Почта</dt>
-        <dd className="product-name">{payer.email}</dd>
+      <dl className="mt-1.5 text-sm leading-relaxed text-body">
+        <div>
+          <dt className="sr-only">ИНН и КПП</dt>
+          <dd className="tabular">
+            ИНН {payer.inn}
+            {payer.kpp && <>, КПП {payer.kpp}</>}
+          </dd>
+        </div>
+        <div>
+          <dt className="sr-only">Адрес</dt>
+          <dd className="product-name">{payer.address}</dd>
+        </div>
+        <div>
+          <dt className="sr-only">Почта</dt>
+          <dd className="product-name">{payer.email}</dd>
+        </div>
       </dl>
 
       {payer.isFictional && payer.note && <p className="mt-2 text-xs leading-relaxed text-muted">{payer.note}</p>}

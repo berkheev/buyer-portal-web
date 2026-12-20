@@ -1,23 +1,28 @@
 import type { ReactNode } from "react";
 import { LogoMark } from "@/components/ui/icons";
 
-/** Шапка кабинета. Кто плательщик, видно в шапке самой заявки. */
+/** Ширина колонки страницы: на ней помещаются три колонки заявки. */
+export const PAGE_WIDTH = "max-w-[86rem]";
+
+/** Шапка кабинета. Кто плательщик, видно в карточке плательщика у самой заявки. */
 export function AppHeader() {
   return (
-    <header className="border-b border-line bg-sheet">
-      <div className="mx-auto flex max-w-[76rem] items-center px-4 py-3 sm:px-6">
-        <p className="flex items-center gap-2.5 font-semibold whitespace-nowrap">
-          <LogoMark />
-          Кабинет покупателя
-        </p>
-      </div>
+    <header className={`mx-auto flex h-16 w-full ${PAGE_WIDTH} items-center px-4 sm:px-8`}>
+      <p className="flex items-center gap-3 text-base font-extrabold whitespace-nowrap">
+        <LogoMark />
+        Кабинет покупателя
+      </p>
     </header>
   );
 }
 
 export function AppMain({ children, busy = false }: { children: ReactNode; busy?: boolean }) {
   return (
-    <main id="main" aria-busy={busy || undefined} className="mx-auto w-full max-w-[76rem] flex-1 px-4 py-6 sm:px-6 sm:py-8">
+    <main
+      id="main"
+      aria-busy={busy || undefined}
+      className={`mx-auto w-full ${PAGE_WIDTH} flex-1 px-4 pb-12 pt-5 sm:px-8 sm:pt-7`}
+    >
       {children}
     </main>
   );
@@ -29,7 +34,7 @@ export function AppFooter({ demo }: { demo: boolean }) {
 
   return (
     <footer className="border-t border-line">
-      <p className="mx-auto max-w-[76rem] px-4 py-5 text-sm leading-relaxed text-muted sm:px-6">
+      <p className={`mx-auto ${PAGE_WIDTH} px-4 py-5 text-sm leading-relaxed text-muted sm:px-8`}>
         Демо на вымышленных данных. Реквизиты, артикулы и счета учебные, для реальных платежей не подходят.
       </p>
     </footer>

@@ -1,6 +1,8 @@
-import type { Order, OrderItem } from "./order-schema";
+import type { Order, OrderItem, Stage } from "./order-schema";
+import { STAGES } from "./order-schema";
 import { describeShipping } from "./eta";
 import { countPositions, countPositionsGenitive, formatRub, NBSP, plural } from "./format";
+import { stageIndex } from "./stages";
 
 /** Что от покупателя нужно прямо сейчас. */
 export type YourMove =
@@ -196,7 +198,10 @@ export function describeOrder(order: Order): OrderStory {
   }
 }
 
-/** Почему итог ещё может измениться. null — итог окончательный. */
+/**
+ * Почему итог ещё может измениться. null — итог окончательный.
+ * Что именно без цены, видно строкой выше в сводке, поэтому здесь — только чего ждать.
+ */
 export function describeTotal(order: Order): string | null {
   if (order.isTotalFinal) return null;
 
@@ -207,11 +212,63 @@ export function describeTotal(order: Order): string | null {
   // Всё подобрано, но итог ещё не подтверждён — обещать рост нечего.
   if (pending.length === 0) return null;
 
-  const one = pending.length === 1;
-  const subject = one
-    ? `Позиция ${quoted(pending[0])}`
-    : `Ещё ${countPositions(pending.length)}`;
   const invoiceNote = order.invoice ? " — пришлём обновлённый счёт" : "";
 
-  return `${subject} без цены и в итог не ${one ? "входит" : "входят"}. Когда подберём ${one ? "её" : "их"}, итог вырастет${invoiceNote}.`;
+  return `Когда подберём ${restOf(pending)}, итог вырастет${invoiceNote}.`;
+}
+
+export type StepState = "done" | "current" | "upcoming";
+
+/** Этап на линии «Как идёт заявка»: пройден ли он и что написать под названием. */
+export interface StepView {
+  stage: Stage;
+  state: StepState;
+  note: string;
+  /** Этап ждёт оплаты: подпись выделяется цветом ожидания. */
+  waitsForPayment: boolean;
+}
+
+function stepNote(stage: Stage, state: StepState, order: Order): string {
+  const paid = order.paymentStatus === "paid";
+
+  switch (stage) {
+    case "received":
+      return state === "current" ? "Скоро начнём подбор" : `${countPositions(order.totalCount)} в списке`;
+    case "matching":
+      if (state === "done") return "Все позиции подобраны";
+      if (state === "current") return `Готово ${order.processedCount} из${NBSP}${order.totalCount}`;
+      return "Подберём товары под ваш список";
+    case "offer_ready":
+      if (state === "upcoming") return "Цены на все позиции";
+      if (paid) return "Счёт оплачен";
+      if (state === "done") return "Счёт выставлен";
+      return order.invoice === null ? "Выставляем счёт" : "Ждём оплату";
+    case "preparing":
+      if (state === "done") return "Собрали";
+      if (state === "current") return "Комплектуем на складе";
+      return paid ? "Оплата получена" : "Начнём после оплаты";
+    case "shipped":
+      if (state === "done") return "Доставили";
+      return state === "current" ? "Заказ едет к вам" : "Передадим в доставку";
+    case "completed":
+      return state === "upcoming" ? "Заказ у вас" : "Заказ получен";
+  }
+}
+
+/** Все этапы заявки по порядку: что пройдено, где заявка сейчас и что впереди. */
+export function describeSteps(order: Order): StepView[] {
+  const current = stageIndex(order.stage);
+
+  return STAGES.map((stage, index) => {
+    // Выполненная заявка — конец пути: последний этап пройден, а не «в процессе».
+    const state: StepState =
+      index < current || order.stage === "completed" ? "done" : index === current ? "current" : "upcoming";
+
+    return {
+      stage,
+      state,
+      note: stepNote(stage, state, order),
+      waitsForPayment: stage === "preparing" && state === "upcoming" && order.paymentStatus !== "paid",
+    };
+  });
 }

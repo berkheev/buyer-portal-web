@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { PAGE_WIDTH } from "@/components/layout/AppChrome";
 import { SCENARIOS, scenarioFromPathname, scenarioHref } from "@/lib/scenarios";
 
 /**
- * Полоса демо-режима над кабинетом: одна заявка на разных этапах.
+ * Полоса демо-режима под шапкой: одна заявка на разных этапах.
  * Это обычные ссылки на статичные страницы, поэтому состояние можно открыть по адресу,
  * вернуться кнопкой «Назад» и посмотреть без JavaScript.
  *
@@ -32,16 +33,18 @@ export function ScenarioSwitcher() {
   }, [active]);
 
   return (
-    <nav aria-labelledby="demo-switcher-title" className="bg-ink text-white">
-      <div className="mx-auto flex max-w-[76rem] flex-col gap-2 px-4 py-2.5 sm:px-6 md:flex-row md:items-center md:gap-5">
-        <div className="shrink-0 leading-tight">
-          <p id="demo-switcher-title" className="text-sm font-semibold">
+    <nav aria-labelledby="demo-switcher-title">
+      <div
+        className={`mx-auto flex w-full ${PAGE_WIDTH} flex-col gap-2 px-4 pb-3 sm:px-8 md:flex-row md:items-center md:gap-3`}
+      >
+        <p className="shrink-0 text-[0.8125rem] leading-tight text-muted">
+          <span id="demo-switcher-title" className="font-semibold text-ink">
             Демо-режим
-          </p>
-          <p className="text-[0.8125rem] text-white/70">Одна заявка на разных этапах</p>
-        </div>
+          </span>
+          <span className="md:sr-only">: одна заявка на разных этапах</span>
+        </p>
 
-        <ul ref={listRef} className="demo-chips -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 md:mx-0 md:px-0">
+        <ul ref={listRef} className="demo-pills -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:px-0">
           {SCENARIOS.map((scenario) => {
             const current = scenario.id === active;
             return (
@@ -50,10 +53,10 @@ export function ScenarioSwitcher() {
                   href={scenarioHref(scenario.id)}
                   scroll={false}
                   aria-current={current ? "page" : undefined}
-                  className={`inline-flex min-h-9 items-center rounded-full border px-3 text-sm whitespace-nowrap transition-colors ${
+                  className={`inline-flex min-h-9 items-center rounded-full px-3.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-colors ${
                     current
-                      ? "border-white bg-white font-medium text-ink"
-                      : "border-white/25 text-white/85 hover:border-white/70 hover:text-white"
+                      ? "bg-accent-soft text-accent-deep"
+                      : "bg-[#f1f5f9] text-body hover:bg-line hover:text-ink md:bg-transparent md:hover:bg-[#f1f5f9]"
                   }`}
                 >
                   {scenario.label}

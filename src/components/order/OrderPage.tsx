@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AppFooter, AppHeader, AppMain } from "@/components/layout/AppChrome";
+import { AppFooter, AppMain } from "@/components/layout/AppChrome";
 import type { Order } from "@/lib/order-schema";
 import { OrderView } from "./OrderView";
 
@@ -7,7 +7,6 @@ import { OrderView } from "./OrderView";
 export function OrderPage({ order, notice, busy }: { order: Order; notice?: ReactNode; busy?: boolean }) {
   return (
     <>
-      <AppHeader />
       <AppMain busy={busy}>
         {notice}
         <OrderView order={order} />

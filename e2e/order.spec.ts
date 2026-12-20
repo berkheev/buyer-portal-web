@@ -16,8 +16,8 @@ const HEADLINES = {
 } as const;
 
 const statusHeadline = (page: Page) => page.locator("#status-headline");
-const summary = (page: Page) => page.getByRole("region", { name: "Итог и оплата" });
-const positions = (page: Page) => page.getByRole("region", { name: "Позиции заявки" }).getByRole("listitem");
+const summary = (page: Page) => page.getByRole("region", { name: "Ваш заказ" });
+const positions = (page: Page) => page.getByRole("region", { name: "Состав заявки" }).getByRole("listitem");
 
 test.describe("исходная заявка", () => {
   test.beforeEach(async ({ page }) => {

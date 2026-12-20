@@ -20,8 +20,8 @@ export function groupByEta(items: OrderItem[]): EtaGroup[] {
   return [...groups].map(([eta, positions]) => ({ eta, positions }));
 }
 
-/** «2-3 рабочих дня после оплаты» → «2–3 рабочих дня»: точку отсчёта называет само предложение. */
-function shortEta(eta: string): string {
+/** «2-3 рабочих дня после оплаты» → «2–3 рабочих дня»: точку отсчёта называет само предложение или шапка колонки. */
+export function shortEta(eta: string): string {
   return typographRange(eta.replace(/\s*после оплаты\s*$/i, ""));
 }
 
