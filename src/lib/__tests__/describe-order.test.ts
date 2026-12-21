@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_ORDERS } from "../demo-orders";
-import { describeOrder, describeTotal } from "../describe-order";
-import { describeShipping, groupByEta } from "../eta";
+import { describeOrder, describeSteps, describeTotal } from "../describe-order";
+import { describeShipping, groupByEta, shortEta } from "../eta";
 import { NBSP } from "../format";
 import type { Order } from "../order-schema";
 
@@ -104,14 +104,12 @@ describe("describeOrder", () => {
 describe("describeTotal", () => {
   it("объясняет, почему итог может вырасти", () => {
     expect(describeTotal(DEMO_ORDERS.matching_partial)).toBe(
-      "Позиция 10 «Тройник DN160/110 45°» без цены и в итог не входит. Когда подберём её, итог вырастет — пришлём обновлённый счёт.",
+      "Когда подберём позицию 10, итог вырастет — пришлём обновлённый счёт.",
     );
   });
 
-  it("говорит о нескольких позициях во множественном числе", () => {
-    expect(plain(describeTotal(DEMO_ORDERS.matching_started))).toBe(
-      "Ещё 6 позиций без цены и в итог не входят. Когда подберём их, итог вырастет.",
-    );
+  it("о нескольких позициях говорит без номеров, а без счёта не обещает новый", () => {
+    expect(describeTotal(DEMO_ORDERS.matching_started)).toBe("Когда подберём оставшиеся позиции, итог вырастет.");
   });
 
   it("молчит, когда итог окончательный или ещё не посчитан", () => {
@@ -142,8 +140,50 @@ describe("сроки отгрузки", () => {
     expect(describeShipping(DEMO_ORDERS.received.items)).toBeNull();
   });
 
+  it("короткий срок — без «после оплаты» и с коротким тире", () => {
+    expect(shortEta("2-3 рабочих дня после оплаты")).toBe("2–3 рабочих дня");
+    expect(shortEta("под заказ")).toBe("под заказ");
+  });
+
   it("один срок на все позиции — без перечисления номеров", () => {
     const items = DEMO_ORDERS.offer_ready.items.map((item) => ({ ...item, shippingEta: "2-3 рабочих дня после оплаты" }));
     expect(describeShipping(items)).toBe("2–3 рабочих дня");
+  });
+});
+
+describe("describeSteps", () => {
+  const states = (order: Order) => describeSteps(order).map((step) => step.state);
+
+  it("подбор: первый этап пройден, второй сейчас, сборка ждёт оплаты", () => {
+    const steps = describeSteps(DEMO_ORDERS.matching_partial);
+    expect(states(DEMO_ORDERS.matching_partial)).toEqual(["done", "current", "upcoming", "upcoming", "upcoming", "upcoming"]);
+    expect(plain(steps[0].note)).toBe("10 позиций в списке");
+    expect(plain(steps[1].note)).toBe("Готово 9 из 10");
+    expect(steps[3]).toMatchObject({ stage: "preparing", note: "Начнём после оплаты", waitsForPayment: true });
+  });
+
+  it("предложение без оплаты ждёт её, после оплаты сборка уже не ждёт", () => {
+    expect(describeSteps(DEMO_ORDERS.offer_ready)[2]).toMatchObject({ state: "current", note: "Ждём оплату" });
+
+    const paid = describeSteps(DEMO_ORDERS.paid);
+    expect(paid[2]).toMatchObject({ state: "done", note: "Счёт оплачен" });
+    expect(paid[3]).toMatchObject({ state: "current", note: "Комплектуем на складе", waitsForPayment: false });
+  });
+
+  it("предложение без счёта: выставляем его", () => {
+    const order: Order = { ...DEMO_ORDERS.offer_ready, invoice: null, paymentStatus: "not_invoiced", buyerAction: null };
+    expect(describeSteps(order)[2].note).toBe("Выставляем счёт");
+  });
+
+  it("выполненная заявка: пройдены все этапы, текущего нет", () => {
+    const steps = describeSteps(DEMO_ORDERS.completed);
+    expect(steps.every((step) => step.state === "done")).toBe(true);
+    expect(steps.at(-1)?.note).toBe("Заказ получен");
+  });
+
+  it("принятая заявка: подбор ещё впереди", () => {
+    const steps = describeSteps(DEMO_ORDERS.received);
+    expect(steps[0]).toMatchObject({ state: "current", note: "Скоро начнём подбор" });
+    expect(steps[1]).toMatchObject({ state: "upcoming", note: "Подберём товары под ваш список" });
   });
 });

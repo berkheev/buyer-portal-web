@@ -7,19 +7,19 @@ import { STAGES } from "./order-schema";
  */
 export const STAGE_INFO: Record<Stage, { step: string; title: string }> = {
   received: {
-    step: "Принята",
+    step: "Заявка принята",
     title: "Заявка принята",
   },
   matching: {
-    step: "Подбор",
+    step: "Подбор товаров",
     title: "Подбираем товары",
   },
   offer_ready: {
-    step: "Предложение",
+    step: "Предложение и счёт",
     title: "Предложение готово",
   },
   preparing: {
-    step: "Сборка",
+    step: "Сборка заказа",
     title: "Готовим отгрузку",
   },
   shipped: {

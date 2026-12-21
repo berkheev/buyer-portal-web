@@ -1,32 +1,42 @@
 @import "tailwindcss";
 
 /*
- * Токены. Палитра от предмета: чертёжная бумага и тушь, а акцент — рыже-коричневый
- * цвет наружных канализационных труб ПВХ, которые покупатель и заказывает.
- * Рыжий значит «движение по трубе» и «ваш ход», зелёный — «сделано и оплачено».
+ * Токены. Светлый сервисный интерфейс: белые карточки на холодном сером фоне,
+ * один акцентный цвет — индиго. Акцент значит «ваш ход» и «где вы сейчас»,
+ * янтарный — «ждёт: подбора или оплаты», зелёный — «сделано и оплачено».
  */
 @theme {
-  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto,
-    sans-serif;
+  --font-sans: "Manrope Variable", "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-ink: #172033;
-  --color-muted: #586174;
-  --color-paper: #eef1f5;
+  --color-ink: #0f172a;
+  --color-body: #475569;
+  --color-muted: #5b6478;
+  --color-paper: #f1f3f9;
   --color-sheet: #ffffff;
-  --color-line: #d6dce4;
-  --color-line-strong: #a9b3c1;
-  --color-track: #e2e7ee;
+  --color-surface: #f8fafc;
+  --color-line: #e2e8f0;
+  --color-line-soft: #eef1f6;
+  --color-line-strong: #cbd5e1;
+  --color-track: #e2e8f0;
 
-  --color-pipe: #b4561f;
-  --color-pipe-deep: #8f4116;
-  --color-pipe-soft: #f8e9de;
+  --color-accent: #4f46e5;
+  --color-accent-deep: #4338ca;
+  --color-accent-soft: #eef2ff;
 
-  --color-ok: #286d43;
-  --color-ok-soft: #e2f1e7;
-  --color-work: #2c5c96;
-  --color-work-soft: #e4ecf6;
+  --color-wait: #92400e;
+  --color-wait-soft: #fef3c7;
+  --color-wait-line: #f59e0b;
+
+  --color-ok: #15803d;
+  --color-ok-deep: #166534;
+  --color-ok-soft: #dcfce7;
   --color-danger: #b42318;
   --color-danger-soft: #fdecea;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06);
+
+  /* Три колонки заявки: этапы, состав, сводка. Уже — две, состав слева. */
+  --breakpoint-wide: 86rem;
 }
 
 @layer base {
@@ -43,7 +53,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-work);
+    outline: 3px solid var(--color-accent);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -69,270 +79,260 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* ——— Шкала этапов: труба с муфтами. Заполненный участок — пройденный путь. ——— */
+  .card {
+    border-radius: 1.25rem;
+    background: var(--color-sheet);
+    box-shadow: var(--shadow-card);
+  }
 
-  .pipeline {
-    --joint: 1.75rem;
-    --pipe: 0.5rem;
+  /* ——— Ход заявки: вертикальная линия этапов ——— */
+
+  .timeline {
+    --dot: 1.375rem;
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
   }
 
-  .pipeline-step {
+  .timeline-step {
     position: relative;
     display: grid;
-    grid-template-columns: var(--joint) minmax(0, 1fr);
+    grid-template-columns: var(--dot) minmax(0, 1fr);
     column-gap: 0.875rem;
     padding-bottom: 1.125rem;
   }
 
-  .pipeline-step:last-child {
+  .timeline-step:last-child {
     padding-bottom: 0;
   }
 
-  /* На вертикальной шкале участку с задвижкой нужно место, чтобы она не налезала на муфты. */
-  .pipeline-step[data-gate] {
-    padding-bottom: 2.5rem;
-  }
-
-  .pipeline-joint {
-    position: relative;
-    z-index: 2;
-    display: grid;
-    place-items: center;
-    width: var(--joint);
-    height: var(--joint);
-    border-radius: 999px;
-    border: 2px dashed var(--color-line-strong);
-    background: var(--color-sheet);
-    color: var(--color-sheet);
-  }
-
-  .pipeline-step[data-state="done"] .pipeline-joint {
-    border: 2px solid var(--color-ink);
-    background: var(--color-ink);
-  }
-
-  .pipeline-step[data-state="current"] .pipeline-joint {
-    border: 3px solid var(--color-pipe);
-    box-shadow: 0 0 0 4px var(--color-pipe-soft);
-  }
-
-  .pipeline-step[data-state="current"] .pipeline-joint::after {
-    content: "";
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 999px;
-    background: var(--color-pipe);
-  }
-
-  /* Участок трубы от этой муфты до следующей. */
-  .pipeline-segment {
-    position: absolute;
-    z-index: 1;
-    left: calc(var(--joint) / 2 - var(--pipe) / 2);
-    top: calc(var(--joint) / 2);
-    width: var(--pipe);
-    height: 100%;
-    background: var(--color-track);
-  }
-
-  .pipeline-segment::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to right, var(--color-pipe-deep), var(--color-pipe) 45%, var(--color-pipe-deep));
-    transform-origin: top;
-    transform: scaleY(var(--fill, 0));
-    transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-
-  /* Задвижка на трубе: отгрузка начинается только после оплаты. */
-  .pipeline-valve {
-    position: absolute;
-    z-index: 3;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    display: grid;
-    place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: 999px;
-    background: var(--color-sheet);
-    border: 2px solid var(--color-line-strong);
-    color: var(--color-muted);
-  }
-
-  .pipeline-valve[data-open="true"] {
-    border-color: var(--color-ok);
-    color: var(--color-ok);
-  }
-
-  .pipeline-valve-label {
-    display: none;
-  }
-
-  @media (min-width: 48rem) {
-    .pipeline {
-      --joint: 2.25rem;
-      --pipe: 0.75rem;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-
-    .pipeline-step,
-    .pipeline-step[data-gate] {
-      grid-template-columns: 1fr;
-      justify-items: center;
-      row-gap: 0.5rem;
-      padding-bottom: 0;
-      text-align: center;
-    }
-
-    .pipeline-segment {
-      left: 50%;
-      top: calc(var(--joint) / 2 - var(--pipe) / 2);
-      width: 100%;
-      height: var(--pipe);
-    }
-
-    .pipeline-segment {
-      border-radius: 2px;
-    }
-
-    /* Свет сверху, тень снизу — участок читается как труба, а не как полоска прогресса. */
-    .pipeline-segment::after {
-      background: linear-gradient(to bottom, #cf7a45, var(--color-pipe) 40%, var(--color-pipe-deep));
-      transform-origin: left;
-      transform: scaleX(var(--fill, 0));
-    }
-
-    .pipeline-valve-label {
-      display: block;
-      position: absolute;
-      bottom: calc(100% + 0.25rem);
-      left: 50%;
-      transform: translateX(-50%);
-      white-space: nowrap;
-      font-size: 0.75rem;
-      line-height: 1;
-      color: var(--color-muted);
-    }
-  }
-
-  /* ——— Пара «ваш запрос → наше предложение» ——— */
-
-  .match {
-    --match-gap: 0.5rem;
-    --dot: 0.75rem;
-    --dot-top: 0.5rem;
-    display: grid;
-    gap: var(--match-gap);
-  }
-
-  .match-row {
-    position: relative;
-    display: grid;
-    grid-template-columns: var(--dot) minmax(0, 1fr);
-    column-gap: 0.75rem;
-  }
-
-  /* Соединительная трубка: от точки запроса ровно до точки предложения, какой бы длины ни было название. */
-  .match-row[data-kind="request"]::after {
+  /* Отрезок до следующего этапа: закрашен, если этот этап пройден. */
+  .timeline-step:not(:last-child)::before {
     content: "";
     position: absolute;
     left: calc(var(--dot) / 2 - 1px);
-    top: calc(var(--dot-top) + var(--dot));
-    bottom: calc(-1 * (var(--match-gap) + var(--dot-top)));
-    border-left: 2px solid var(--color-line-strong);
+    top: var(--dot);
+    bottom: 0;
+    width: 2px;
+    background: var(--color-line);
   }
 
-  .match[data-status="pending"] .match-row[data-kind="request"]::after {
-    border-left-style: dashed;
+  .timeline-step[data-state="done"]::before {
+    background: var(--color-accent);
   }
 
-  .match-dot {
+  .timeline-dot {
     position: relative;
     z-index: 1;
-    margin-top: var(--dot-top);
+    display: grid;
+    place-items: center;
     width: var(--dot);
     height: var(--dot);
+    box-sizing: border-box;
     border-radius: 999px;
     border: 2px solid var(--color-line-strong);
+    background: #f1f5f9;
+    color: var(--color-sheet);
+  }
+
+  .timeline-step[data-state="done"] .timeline-dot {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+  }
+
+  .timeline-step[data-state="current"] .timeline-dot {
+    border: 3px solid var(--color-accent);
     background: var(--color-sheet);
   }
 
-  .match-row[data-kind="offer"] .match-dot {
-    border-color: var(--color-ink);
-    background: var(--color-ink);
+  /* ——— Состав заявки: плитка товара, название и цифры; в широкой карточке — колонки ——— */
+
+  .items-card {
+    container: items / inline-size;
   }
 
-  .match-row[data-kind="pending"] .match-dot {
-    border-style: dashed;
+  .item-tile {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    box-sizing: border-box;
+    border-radius: 0.75rem;
+    background: var(--color-accent-soft);
+    color: var(--color-accent-deep);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
   }
 
-  /* Позиция в подборе: пунктирный контур, как ещё не построенная деталь на чертеже. */
-  .pending-box {
-    border: 1.5px dashed var(--color-line-strong);
-    border-radius: 6px;
-    background: repeating-linear-gradient(
-      -45deg,
-      transparent 0 7px,
-      color-mix(in srgb, var(--color-track) 55%, transparent) 7px 8px
-    );
+  /* Товар ещё ищут: пунктирная рамка цвета ожидания вместо подписи. */
+  .item-tile[data-pending] {
+    border: 2px dashed var(--color-wait-line);
+    background: var(--color-sheet);
+    color: #b45309;
   }
 
-  /* ——— Строки позиций: карточки на телефоне, таблица на широком экране ——— */
-
-  .items-columns,
+  /* Узкая карточка: плитка слева, справа название, ниже «8 шт. по 2 038,00 ₽ … 16 304,00 ₽» и срок. */
   .item {
-    grid-template-columns: 2rem minmax(0, 1fr);
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+    row-gap: 0.625rem;
   }
 
-  /* На широком экране список фактов растворяется в сетке строки (lg:contents в разметке). */
+  .item-tile {
+    grid-row: span 2;
+  }
+
+  .item-product,
   .item-facts {
     grid-column: 2;
   }
 
-  @media (min-width: 64rem) {
-    .items-columns,
+  .item-facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 0.375rem;
+    row-gap: 0.25rem;
+    align-items: baseline;
+  }
+
+  .item-fact-qty {
+    grid-column: 1;
+  }
+
+  .item-fact-price {
+    grid-column: 2;
+    color: var(--color-body);
+  }
+
+  .item-fact-sum {
+    grid-column: 3;
+    text-align: right;
+  }
+
+  .item-fact-eta {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--color-muted);
+  }
+
+  .item-fact-eta dd {
+    color: inherit;
+  }
+
+  .item-fact-label::after {
+    content: ":";
+  }
+
+  .items-head {
+    display: none;
+  }
+
+  /* Широкая карточка: товар | кол-во и цена | сумма | отгрузка, как в таблице, но строки остаются списком. */
+  @container items (min-width: 38.5rem) {
+    .items-head,
     .item {
-      grid-template-columns: 2rem minmax(0, 1fr) 5.5rem 7.5rem 8.5rem 10rem;
+      display: grid;
+      grid-template-columns: 2.75rem minmax(0, 1fr) 5.5rem 6.5rem 7rem;
+      column-gap: 0.75rem;
+    }
+
+    .items-head-product {
+      grid-column: 1 / span 2;
+    }
+
+    /* Вторая строка забирает лишнюю высоту: цена встаёт сразу под количеством, а не посередине строки. */
+    .item {
+      grid-template-rows: auto 1fr;
+      row-gap: 0.125rem;
+      align-items: start;
+    }
+
+    .item-tile {
+      grid-row: 1 / span 2;
+    }
+
+    .item-product {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+
+    .item-facts {
+      display: contents;
+    }
+
+    .item-fact-qty {
+      grid-column: 3;
+      grid-row: 1;
+      text-align: right;
+      font-size: 0.875rem;
+    }
+
+    .item-fact-price {
+      grid-column: 3;
+      grid-row: 2;
+      text-align: right;
+      font-size: 0.75rem;
+      color: var(--color-muted);
+    }
+
+    .item-fact-sum {
+      grid-column: 4;
+      grid-row: 1 / span 2;
+    }
+
+    .item-fact-eta {
+      grid-column: 5;
+      grid-row: 1 / span 2;
+      display: block;
+      font-size: 0.8125rem;
+      color: var(--color-body);
+    }
+
+    .item-fact-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
     }
   }
 
-  /* Индикатор прогресса подбора — та же труба, только тонкая. */
-  .progress-pipe {
-    height: 0.375rem;
+  /* Прогресс подбора: сколько позиций уже нашли. */
+  .progress {
+    height: 0.5rem;
     border-radius: 999px;
     background: var(--color-track);
     overflow: hidden;
   }
 
-  .progress-pipe > span {
+  .progress > span {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: var(--color-pipe);
+    background: var(--color-accent);
     transform-origin: left;
     transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
-  .progress-pipe[data-complete="true"] > span {
+  .progress[data-complete="true"] > span {
     background: var(--color-ok);
   }
 
   /* ——— Полоса демо-режима ——— */
 
-  .demo-chips {
+  .demo-pills {
     scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+    scrollbar-color: var(--color-line-strong) transparent;
     scroll-padding-inline: 1rem;
-  }
-
-  .demo-chips a:focus-visible {
-    outline-color: var(--color-sheet);
   }
 }

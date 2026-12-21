@@ -1,7 +1,8 @@
-import "@fontsource-variable/ibm-plex-sans";
+import "@fontsource-variable/manrope";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { ScenarioSwitcher } from "@/components/demo/ScenarioSwitcher";
+import { AppHeader } from "@/components/layout/AppChrome";
 import { DEMO_SWITCHER } from "@/lib/config";
 
 export const metadata: Metadata = {
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#172033",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -20,11 +21,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-dvh flex-col">
         <a
           href="#main"
-          className="sr-only z-50 rounded-md bg-sheet px-4 py-2 font-medium focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+          className="sr-only z-50 rounded-md bg-sheet px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
         >
           К заявке
         </a>
-        {DEMO_SWITCHER && <ScenarioSwitcher />}
+        {/* Шапка и полоса демо-режима — один белый блок: переключатель живёт тут, чтобы не перерисовываться при переходах. */}
+        <div className="border-b border-line bg-sheet">
+          <AppHeader />
+          {DEMO_SWITCHER && <ScenarioSwitcher />}
+        </div>
         {children}
       </body>
     </html>

@@ -3,9 +3,11 @@ import type { Invoice } from "@/lib/order-schema";
 import { DownloadIcon } from "@/components/ui/icons";
 
 const VARIANTS = {
+  /** Главная кнопка страницы: она одна и значит «ваш ход». */
   primary:
-    "bg-pipe text-white hover:bg-pipe-deep shadow-[0_1px_0_var(--color-pipe-deep)] active:translate-y-px",
-  secondary: "border border-line-strong bg-sheet text-ink hover:border-ink",
+    "min-h-12 w-full justify-center rounded-xl bg-accent px-5 text-white hover:bg-accent-deep active:translate-y-px",
+  /** Тихая ссылка в сводке: счёт под рукой, но не спорит с главной кнопкой. */
+  link: "min-h-11 text-accent-deep underline-offset-4 hover:underline",
 } as const;
 
 /**
@@ -28,9 +30,9 @@ export function InvoiceLink({
       href={withBasePath(invoice.downloadUrl)}
       download={invoice.filename}
       type="application/pdf"
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-[0.9375rem] font-medium no-underline transition-colors ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex items-center gap-2 text-[0.9375rem] font-bold transition-colors ${VARIANTS[variant]} ${className}`}
     >
-      <DownloadIcon />
+      <DownloadIcon className="shrink-0" />
       Скачать счёт, PDF
     </a>
   );
